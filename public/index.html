@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<title>AI Resume Builder</title>
+		<link rel="stylesheet" href="style.css" />
+	</head>
+	<body>
+		<div class="app-shell">
+			<header class="app-header">
+				<div>
+					<h1>AI Resume Builder</h1>
+					<p>Build resumes with live preview, templates, and AI writing helpers.</p>
+				</div>
+			</header>
+
+			<main class="layout">
+				<section class="panel panel-form">
+					<div class="section-header">
+						<h2>Resume Form</h2>
+						<div class="template-control">
+							<label for="template-select">Template</label>
+							<select id="template-select">
+								<option value="professional">Professional</option>
+								<option value="modern">Modern</option>
+								<option value="simple">Simple</option>
+							</select>
+						</div>
+					</div>
+
+					<div class="form-grid">
+						<label>Full Name<input id="fullName" type="text" placeholder="Jane Doe" /></label>
+						<label>Email<input id="email" type="email" placeholder="jane@example.com" /></label>
+						<label>Phone Number<input id="phone" type="tel" placeholder="(555) 123-4567" /></label>
+						<label>Location<input id="location" type="text" placeholder="Seattle, WA" /></label>
+						<label>LinkedIn<input id="linkedin" type="url" placeholder="https://linkedin.com/in/janedoe" /></label>
+						<label>GitHub<input id="github" type="url" placeholder="https://github.com/janedoe" /></label>
+					</div>
+
+					<div class="import-area">
+						<h3>Import Existing Resume</h3>
+						<input id="resume-file" type="file" accept=".txt,.md,.pdf" />
+						<textarea id="importedResume" rows="6" placeholder="Imported resume text will appear here..."></textarea>
+						<div class="ai-actions">
+							<button id="parse-resume">Parse & Extract Fields</button>
+						</div>
+					</div>
+
+					<label>Professional Summary<textarea id="summary" rows="4" placeholder="Write a short summary."></textarea></label>
+
+					<div class="ai-actions">
+						<button id="generate-summary">Generate Summary</button>
+						<button id="professional-tone">Make Resume More Professional</button>
+					</div>
+
+					<label>Education<textarea id="education" rows="4" placeholder="Degree, school, location, dates"></textarea></label>
+					<label>Experience<textarea id="experience" rows="5" placeholder="One role per line or bullet."></textarea></label>
+					<div class="ai-actions">
+						<button id="improve-experience">Improve Experience Bullet</button>
+					</div>
+					<label>Projects<textarea id="projects" rows="4" placeholder="Project title - description and technologies."></textarea></label>
+					<div class="ai-actions">
+						<button id="create-project">Create Project Description</button>
+					</div>
+					<label>Skills<textarea id="skills" rows="3" placeholder="JavaScript, React, Node.js, SQL"></textarea></label>
+					<label>Certifications<textarea id="certifications" rows="2" placeholder="Certified AWS Developer, PMP"></textarea></label>
+
+					<div class="bottom-actions">
+						<button id="save-draft">Save Draft</button>
+						<button id="load-draft">Load Draft</button>
+						<button id="copy-resume">Copy Resume Text</button>
+						<button id="download-pdf">Print / Save PDF</button>
+					</div>
+				</section>
+
+				<section class="panel panel-preview">
+					<div class="section-header">
+						<h2>Live Resume Preview</h2>
+					</div>
+					<div class="chat-area">
+						<h3>Chat Editor</h3>
+						<div id="chat-log" class="chat-log"></div>
+						<div class="chat-controls">
+							<input id="chat-input" placeholder="Tell the assistant what to change (e.g. make bullets more results-oriented)" />
+							<button id="chat-send">Send</button>
+						</div>
+					</div>
+					<div id="resume-preview" class="resume-preview template-professional">
+						<div class="preview-header">
+							<h1 id="preview-name">Your Name</h1>
+							<div class="preview-meta" id="preview-meta">Email | Phone | Location</div>
+						</div>
+						<div class="preview-body" id="preview-body">
+							<section class="preview-section" id="preview-summary">
+								<h3>Summary</h3>
+								<p>Start typing your professional summary to see it live.</p>
+							</section>
+							<section class="preview-section" id="preview-education">
+								<h3>Education</h3>
+								<p>Add your education history.</p>
+							</section>
+							<section class="preview-section" id="preview-experience">
+								<h3>Experience</h3>
+								<p>Add your work experience details.</p>
+							</section>
+							<section class="preview-section" id="preview-projects">
+								<h3>Projects</h3>
+								<p>Describe your projects here.</p>
+							</section>
+							<section class="preview-section" id="preview-skills">
+								<h3>Skills</h3>
+								<p>List your key skills.</p>
+							</section>
+							<section class="preview-section" id="preview-certifications">
+								<h3>Certifications</h3>
+								<p>List certifications and awards.</p>
+							</section>
+						</div>
+					</div>
+				</section>
+			</main>
+		</div>
+
+		<script src="app.js"></script>
+	</body>
+</html>
+
