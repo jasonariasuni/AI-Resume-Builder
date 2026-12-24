@@ -1,89 +1,96 @@
-﻿require('dotenv').config();
-const express = require('express');
+require('dotenv').config({ quiet: true });
 const path = require('path');
+const express = require('express');
 const { OpenAI } = require('openai');
 
 const app = express();
 const port = process.env.PORT || 3000;
 const apiKey = process.env.OPENAI_API_KEY;
 
-if (!apiKey || apiKey === 'your_api_key_here') {
-  console.warn('OPENAI_API_KEY is missing or still the placeholder. Set it in .env before starting.');
-}
+// the openai client throws when the key is missing, so only create it when we have one.
+// without a key the rest of the app still works, just not the ai buttons.
+const openai = apiKey ? new OpenAI({ apiKey }) : null;
 
-const openai = new OpenAI({ apiKey });
+const SYSTEM_PROMPT = `You are a resume editor. Be concise and professional.
+Only use facts the user gives you. Never invent numbers, employers, dates or skills.
+Reply with resume text only, in plain text without markdown headings or bold.
+Put each role, school or project on its own line and start its bullet points with "- ".`;
+
+// each ai button in the browser sends one of these action names
+const PROMPTS = {
+  generateSummary: 'Write a two or three sentence resume summary from this information.',
+  professionalTone: 'Rewrite this in a more professional tone. Keep the meaning.',
+  improveExperience: 'Make this experience section clearer and more results-oriented. Keep every role.',
+  createProjectDescription: 'Turn this into a project description with the goal, my role and the technologies used.',
+  parseResume: 'Sort this resume text into the matching fields. Use an empty string for anything missing.',
+  editResume: 'Apply the instruction to the resume. Return every field, including the ones you did not change.'
+};
+
+// these two actions fill in the whole form, so they need json instead of plain text
+const JSON_ACTIONS = ['parseResume', 'editResume'];
+
+const FIELDS = [
+  'fullName', 'email', 'phone', 'location', 'linkedin', 'github',
+  'summary', 'education', 'experience', 'projects', 'skills', 'certifications'
+];
+
+// a strict schema makes the model return exactly these keys, so the browser never has to guess.
+// "note" is the short reply shown in the chat.
+const keys = [...FIELDS, 'note'];
+const RESUME_FORMAT = {
+  type: 'json_schema',
+  json_schema: {
+    name: 'resume',
+    strict: true,
+    schema: {
+      type: 'object',
+      properties: Object.fromEntries(keys.map((key) => [key, { type: 'string' }])),
+      required: keys,
+      additionalProperties: false
+    }
+  }
+};
 
 app.use(express.static(path.join(__dirname, 'public')));
 app.use(express.json());
 
+// the browser calls this route instead of openai directly, which keeps the api key on the server
 app.post('/api/ai', async (req, res) => {
   const { action, prompt } = req.body || {};
 
-  if (!apiKey) {
-    return res.status(500).json({ error: 'OpenAI API key not configured.' });
-  }
-
-  const userPrompt = buildPrompt(action, prompt || '');
-
-  if (!userPrompt) {
+  if (!Object.hasOwn(PROMPTS, action)) {
     return res.status(400).json({ error: 'Unknown AI action.' });
   }
+  if (typeof prompt !== 'string' || !prompt.trim()) {
+    return res.status(400).json({ error: 'Add some text first.' });
+  }
+  if (!openai) {
+    return res.status(503).json({ error: 'AI is off. Add OPENAI_API_KEY to .env and restart the server.' });
+  }
+
+  const wantsJson = JSON_ACTIONS.includes(action);
 
   try {
     const completion = await openai.chat.completions.create({
-      model: 'gpt-3.5-turbo',
+      model: 'gpt-6-luna',
+      reasoning_effort: 'none', // short rewrites don't need extra thinking time
       messages: [
-        {
-          role: 'system',
-          content: 'You are a helpful resume assistant that rewrites and improves resume text.'
-        },
-        {
-          role: 'user',
-          content: userPrompt
-        }
+        { role: 'system', content: SYSTEM_PROMPT },
+        { role: 'user', content: `${PROMPTS[action]}\n\n${prompt}` }
       ],
-      temperature: 0.8,
-      max_tokens: 250
+      ...(wantsJson && { response_format: RESUME_FORMAT })
     });
 
-    const result = completion.choices && completion.choices[0] && completion.choices[0].message
-      ? (completion.choices[0].message.content || '').trim()
-      : '';
-
-    res.json({ result });
+    const text = completion.choices[0].message.content.trim();
+    res.json({ result: wantsJson ? JSON.parse(text) : text });
   } catch (error) {
-    console.error('AI request failed:', error && error.message ? error.message : error);
-    res.status(500).json({ error: 'AI request failed. Check server logs for details.' });
+    // log the details here, but don't show them to the visitor
+    console.error('ai request failed:', error.message);
+    res.status(502).json({ error: 'The AI request failed. Check the server log.' });
   }
-});
-
-function buildPrompt(action, prompt) {
-  switch (action) {
-    case 'generateSummary':
-      return `Write a strong resume summary using the information below. Use a professional tone and keep it concise.\n\n${prompt}`;
-
-    case 'improveExperience':
-      return `Improve this resume experience bullet to make it more results-oriented and professional. Keep it short, clear, and suitable for a resume.\n\n${prompt}`;
-
-    case 'createProjectDescription':
-      return `Write a polished project description for a resume. Include the goal, your role, and the main technologies used.\n\n${prompt}`;
-
-    case 'professionalTone':
-      return `Rewrite the following text in a more professional resume tone while retaining the same meaning.\n\n${prompt}`;
-    case 'parseResume':
-      return `Extract the following fields from the resume text provided. Return a JSON object with these keys: fullName, email, phone, location, linkedin, github, summary, education (as an array of lines), experience (as an array of lines), projects (as an array), skills (as an array), certifications (as an array). If a field is not present, return an empty string or empty array for that key. Resume text:\n\n${prompt}`;
-    case 'editResume':
-      return `You are a resume editor. The user will provide an instruction and the current resume text. Apply the instruction to the resume and return a JSON object with two keys: \"updated_text\" (the full updated resume text), and \"fields\" (an object with the same field keys as in parseResume containing updated values). Do not include any extra commentary. Instruction + resume:\n\n${prompt}`;
-
-    default:
-      return null;
-  }
-}
-
-app.get(/.*/, (req, res) => {
-  res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
 app.listen(port, () => {
   console.log(`Server running at http://localhost:${port}`);
+  if (!openai) console.log('No OPENAI_API_KEY found, so the AI buttons are off. See README.md.');
 });
