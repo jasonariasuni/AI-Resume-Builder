@@ -10,9 +10,11 @@ You need Node.js 20 or newer.
 
 ```
 npm install
-cp .env.example .env    # then paste your OpenAI key into .env
+cp .env.example .env    # then paste your Claude API key into .env
 npm start
 ```
+
+Get a key at https://platform.claude.com. API use is billed separately from a claude.ai plan.
 
 Open http://localhost:3000. Without a key everything works except the AI buttons and the chat.
 
@@ -28,7 +30,7 @@ Open http://localhost:3000. Without a key everything works except the AI buttons
 
 | File | Job |
 | --- | --- |
-| `server.js` | Express server. Serves the page and has one route, `/api/ai`, that calls OpenAI so the key never reaches the browser |
+| `server.js` | Express server. Serves the page and has one route, `/api/ai`, that calls the Claude API so the key never reaches the browser |
 | `public/app.js` | Form, preview, drafts and AI buttons |
 | `public/motion.js` | Scroll animations |
 | `public/style.css` | Page design, resume templates and print layout |

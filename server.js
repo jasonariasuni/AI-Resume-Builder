@@ -1,15 +1,17 @@
 require('dotenv').config({ quiet: true });
 const path = require('path');
 const express = require('express');
-const { OpenAI } = require('openai');
+const Anthropic = require('@anthropic-ai/sdk');
 
 const app = express();
 const port = process.env.PORT || 3000;
-const apiKey = process.env.OPENAI_API_KEY;
+const apiKey = process.env.ANTHROPIC_API_KEY;
 
-// the openai client throws when the key is missing, so only create it when we have one.
-// without a key the rest of the app still works, just not the ai buttons.
-const openai = apiKey ? new OpenAI({ apiKey }) : null;
+// claude-haiku-5-5 is a cheaper choice that works here too
+const MODEL = 'claude-opus-5-6';
+
+// without a key the rest of the app still works, just not the ai buttons
+const claude = apiKey ? new Anthropic({ apiKey }) : null;
 
 const SYSTEM_PROMPT = `You are a resume editor. Be concise and professional.
 Only use facts the user gives you. Never invent numbers, employers, dates or skills.
@@ -34,27 +36,23 @@ const FIELDS = [
   'summary', 'education', 'experience', 'projects', 'skills', 'certifications'
 ];
 
-// a strict schema makes the model return exactly these keys, so the browser never has to guess.
+// this schema makes claude return exactly these keys, so the browser never has to guess.
 // "note" is the short reply shown in the chat.
 const keys = [...FIELDS, 'note'];
 const RESUME_FORMAT = {
   type: 'json_schema',
-  json_schema: {
-    name: 'resume',
-    strict: true,
-    schema: {
-      type: 'object',
-      properties: Object.fromEntries(keys.map((key) => [key, { type: 'string' }])),
-      required: keys,
-      additionalProperties: false
-    }
+  schema: {
+    type: 'object',
+    properties: Object.fromEntries(keys.map((key) => [key, { type: 'string' }])),
+    required: keys,
+    additionalProperties: false
   }
 };
 
 app.use(express.static(path.join(__dirname, 'public')));
 app.use(express.json());
 
-// the browser calls this route instead of openai directly, which keeps the api key on the server
+// the browser calls this route instead of claude directly, which keeps the api key on the server
 app.post('/api/ai', async (req, res) => {
   const { action, prompt } = req.body || {};
 
@@ -64,24 +62,32 @@ app.post('/api/ai', async (req, res) => {
   if (typeof prompt !== 'string' || !prompt.trim()) {
     return res.status(400).json({ error: 'Add some text first.' });
   }
-  if (!openai) {
-    return res.status(503).json({ error: 'AI is off. Add OPENAI_API_KEY to .env and restart the server.' });
+  if (!claude) {
+    return res.status(503).json({ error: 'AI is off. Add ANTHROPIC_API_KEY to .env and restart the server.' });
   }
 
   const wantsJson = JSON_ACTIONS.includes(action);
 
   try {
-    const completion = await openai.chat.completions.create({
-      model: 'gpt-6-luna',
-      reasoning_effort: 'none', // short rewrites don't need extra thinking time
-      messages: [
-        { role: 'system', content: SYSTEM_PROMPT },
-        { role: 'user', content: `${PROMPTS[action]}\n\n${prompt}` }
-      ],
-      ...(wantsJson && { response_format: RESUME_FORMAT })
+    const reply = await claude.beta.messages.create({
+      model: MODEL,
+      max_tokens: 16000,
+      system: SYSTEM_PROMPT,
+      messages: [{ role: 'user', content: `${PROMPTS[action]}\n\n${prompt}` }],
+      output_config: {
+        effort: 'low', // short rewrites don't need much thinking time
+        ...(wantsJson && { format: RESUME_FORMAT })
+      },
+      // if the model declines a harmless request by mistake, claude retries it on another model
+      betas: ['server-side-fallback-2026-07-01'],
+      fallbacks: 'default'
     });
 
-    const text = completion.choices[0].message.content.trim();
+    // anything other than end_turn means the answer was refused or cut off
+    if (reply.stop_reason !== 'end_turn') throw new Error(`stopped early: ${reply.stop_reason}`);
+
+    // the reply can also hold thinking blocks, so pick out the text
+    const text = reply.content.filter((block) => block.type === 'text').map((block) => block.text).join('').trim();
     res.json({ result: wantsJson ? JSON.parse(text) : text });
   } catch (error) {
     // log the details here, but don't show them to the visitor
@@ -92,5 +98,5 @@ app.post('/api/ai', async (req, res) => {
 
 app.listen(port, () => {
   console.log(`Server running at http://localhost:${port}`);
-  if (!openai) console.log('No OPENAI_API_KEY found, so the AI buttons are off. See README.md.');
+  if (!claude) console.log('No ANTHROPIC_API_KEY found, so the AI buttons are off. See README.md.');
 });
