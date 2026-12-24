@@ -1,128 +1,176 @@
 <!DOCTYPE html>
 <html lang="en">
-	<head>
-		<meta charset="UTF-8" />
-		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-		<title>AI Resume Builder</title>
-		<link rel="stylesheet" href="style.css" />
-	</head>
-	<body>
-		<div class="app-shell">
-			<header class="app-header">
-				<div>
-					<h1>AI Resume Builder</h1>
-					<p>Build resumes with live preview, templates, and AI writing helpers.</p>
-				</div>
-			</header>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI Resume Builder</title>
+  <meta name="description" content="Write a resume with a live preview, three templates and AI writing help.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;800&family=Source+Serif+4:wght@400;600;700&display=swap">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
 
-			<main class="layout">
-				<section class="panel panel-form">
-					<div class="section-header">
-						<h2>Resume Form</h2>
-						<div class="template-control">
-							<label for="template-select">Template</label>
-							<select id="template-select">
-								<option value="professional">Professional</option>
-								<option value="modern">Modern</option>
-								<option value="simple">Simple</option>
-							</select>
-						</div>
-					</div>
+  <!-- opening scene: loose notes settle onto the page as you scroll (see motion.js) -->
+  <header class="scene" id="scene" data-step="3">
+    <div class="stage">
+      <div class="pitch">
+        <h1>Turn rough notes into a resume</h1>
+        <a class="button" href="#build">Start building</a>
+        <ol class="steps">
+          <li><strong>Drop in what you have.</strong> Paste an old resume and AI sorts it into sections.</li>
+          <li><strong>Tighten the wording.</strong> Rewrite a summary, a job or a project with one click.</li>
+          <li><strong>Pick a look and print.</strong> Three templates, saved as a PDF from your browser.</li>
+        </ol>
+      </div>
 
-					<div class="form-grid">
-						<label>Full Name<input id="fullName" type="text" placeholder="Jane Doe" /></label>
-						<label>Email<input id="email" type="email" placeholder="jane@example.com" /></label>
-						<label>Phone Number<input id="phone" type="tel" placeholder="(555) 123-4567" /></label>
-						<label>Location<input id="location" type="text" placeholder="Seattle, WA" /></label>
-						<label>LinkedIn<input id="linkedin" type="url" placeholder="https://linkedin.com/in/janedoe" /></label>
-						<label>GitHub<input id="github" type="url" placeholder="https://github.com/janedoe" /></label>
-					</div>
+      <div class="demo" aria-hidden="true">
+        <div class="demo-page">
+          <div class="demo-head">
+            <p class="scrap name" style="--x:-16cqi; --y:-9cqi; --r:-7deg">Maya Torres</p>
+            <p class="scrap" style="--x:46cqi; --y:-4cqi; --r:9deg">maya@example.com, Richmond VA</p>
+          </div>
+          <h2>Experience</h2>
+          <p class="scrap role" style="--x:-22cqi; --y:-2cqi; --r:5deg">Web lead, Robotics Club</p>
+          <p class="scrap swap" style="--x:26cqi; --y:9cqi; --r:-6deg">
+            <span>helped w/ the website</span>
+            <span>Rebuilt the club website so members can sign up online</span>
+          </p>
+          <h2>Education</h2>
+          <p class="scrap" style="--x:-20cqi; --y:22cqi; --r:-10deg">BS Computer Science, 2027</p>
+          <h2>Skills</h2>
+          <p class="scrap" style="--x:40cqi; --y:-8cqi; --r:12deg">JavaScript, Python, SQL, Linux</p>
+        </div>
+      </div>
+    </div>
+  </header>
 
-					<div class="import-area">
-						<h3>Import Existing Resume</h3>
-						<input id="resume-file" type="file" accept=".txt,.md,.pdf" />
-						<textarea id="importedResume" rows="6" placeholder="Imported resume text will appear here..."></textarea>
-						<div class="ai-actions">
-							<button id="parse-resume">Parse & Extract Fields</button>
-						</div>
-					</div>
+  <main id="build">
+    <div class="heading">
+      <h2>Build yours</h2>
+      <div class="actions">
+        <button type="button" id="sample">Try a sample</button>
+        <button type="button" id="clear">Start over</button>
+      </div>
+    </div>
 
-					<label>Professional Summary<textarea id="summary" rows="4" placeholder="Write a short summary."></textarea></label>
+    <div class="workspace">
+      <div class="editor">
+        <details class="group">
+          <summary>Import an existing resume</summary>
+          <label for="import-text">Paste the text, or open a .txt or .md file</label>
+          <textarea id="import-text" rows="6"></textarea>
+          <div class="actions">
+            <input id="import-file" type="file" accept=".txt,.md" aria-label="Open a text file">
+            <button type="button" class="ai" id="import-button">Sort into sections</button>
+          </div>
+        </details>
 
-					<div class="ai-actions">
-						<button id="generate-summary">Generate Summary</button>
-						<button id="professional-tone">Make Resume More Professional</button>
-					</div>
+        <!-- every field name here matches a key in FIELDS on the server -->
+        <form id="resume-form">
+          <fieldset class="group contact">
+            <legend>Contact</legend>
+            <label>Full name<input name="fullName" autocomplete="name"></label>
+            <label>Email<input name="email" type="email" autocomplete="email"></label>
+            <label>Phone<input name="phone" type="tel" autocomplete="tel"></label>
+            <label>Location<input name="location" placeholder="City, State"></label>
+            <label>LinkedIn<input name="linkedin" placeholder="linkedin.com/in/you"></label>
+            <label>GitHub<input name="github" placeholder="github.com/you"></label>
+          </fieldset>
 
-					<label>Education<textarea id="education" rows="4" placeholder="Degree, school, location, dates"></textarea></label>
-					<label>Experience<textarea id="experience" rows="5" placeholder="One role per line or bullet."></textarea></label>
-					<div class="ai-actions">
-						<button id="improve-experience">Improve Experience Bullet</button>
-					</div>
-					<label>Projects<textarea id="projects" rows="4" placeholder="Project title - description and technologies."></textarea></label>
-					<div class="ai-actions">
-						<button id="create-project">Create Project Description</button>
-					</div>
-					<label>Skills<textarea id="skills" rows="3" placeholder="JavaScript, React, Node.js, SQL"></textarea></label>
-					<label>Certifications<textarea id="certifications" rows="2" placeholder="Certified AWS Developer, PMP"></textarea></label>
+          <div class="group">
+            <label for="summary">Summary</label>
+            <textarea id="summary" name="summary" rows="4"></textarea>
+            <div class="actions">
+              <button type="button" class="ai" data-action="generateSummary" data-field="summary">Write it from my resume</button>
+              <button type="button" class="ai" data-action="professionalTone" data-field="summary">Make it more professional</button>
+            </div>
+          </div>
 
-					<div class="bottom-actions">
-						<button id="save-draft">Save Draft</button>
-						<button id="load-draft">Load Draft</button>
-						<button id="copy-resume">Copy Resume Text</button>
-						<button id="download-pdf">Print / Save PDF</button>
-					</div>
-				</section>
+          <div class="group">
+            <label for="experience">Experience</label>
+            <p class="hint">Put each job on its own line. Start a line with - to make it a bullet.</p>
+            <textarea id="experience" name="experience" rows="7" placeholder="Job title, company, dates&#10;- What you did and what came of it"></textarea>
+            <div class="actions">
+              <button type="button" class="ai" data-action="improveExperience" data-field="experience">Improve wording</button>
+            </div>
+          </div>
 
-				<section class="panel panel-preview">
-					<div class="section-header">
-						<h2>Live Resume Preview</h2>
-					</div>
-					<div class="chat-area">
-						<h3>Chat Editor</h3>
-						<div id="chat-log" class="chat-log"></div>
-						<div class="chat-controls">
-							<input id="chat-input" placeholder="Tell the assistant what to change (e.g. make bullets more results-oriented)" />
-							<button id="chat-send">Send</button>
-						</div>
-					</div>
-					<div id="resume-preview" class="resume-preview template-professional">
-						<div class="preview-header">
-							<h1 id="preview-name">Your Name</h1>
-							<div class="preview-meta" id="preview-meta">Email | Phone | Location</div>
-						</div>
-						<div class="preview-body" id="preview-body">
-							<section class="preview-section" id="preview-summary">
-								<h3>Summary</h3>
-								<p>Start typing your professional summary to see it live.</p>
-							</section>
-							<section class="preview-section" id="preview-education">
-								<h3>Education</h3>
-								<p>Add your education history.</p>
-							</section>
-							<section class="preview-section" id="preview-experience">
-								<h3>Experience</h3>
-								<p>Add your work experience details.</p>
-							</section>
-							<section class="preview-section" id="preview-projects">
-								<h3>Projects</h3>
-								<p>Describe your projects here.</p>
-							</section>
-							<section class="preview-section" id="preview-skills">
-								<h3>Skills</h3>
-								<p>List your key skills.</p>
-							</section>
-							<section class="preview-section" id="preview-certifications">
-								<h3>Certifications</h3>
-								<p>List certifications and awards.</p>
-							</section>
-						</div>
-					</div>
-				</section>
-			</main>
-		</div>
+          <div class="group">
+            <label for="projects">Projects</label>
+            <textarea id="projects" name="projects" rows="5" placeholder="Project name&#10;- What it does and what you built it with"></textarea>
+            <div class="actions">
+              <button type="button" class="ai" data-action="createProjectDescription" data-field="projects">Write a description</button>
+            </div>
+          </div>
 
-		<script src="app.js"></script>
-	</body>
+          <div class="group">
+            <label for="education">Education</label>
+            <textarea id="education" name="education" rows="3" placeholder="Degree, school, dates"></textarea>
+          </div>
+
+          <div class="group">
+            <label for="skills">Skills</label>
+            <textarea id="skills" name="skills" rows="2"></textarea>
+          </div>
+
+          <div class="group">
+            <label for="certifications">Certifications</label>
+            <textarea id="certifications" name="certifications" rows="2"></textarea>
+          </div>
+        </form>
+      </div>
+
+      <section class="preview" aria-label="Resume preview">
+        <div class="toolbar">
+          <fieldset class="templates" id="templates">
+            <legend class="sr-only">Template</legend>
+            <label><input type="radio" name="template" value="professional" checked><span>Professional</span></label>
+            <label><input type="radio" name="template" value="modern"><span>Modern</span></label>
+            <label><input type="radio" name="template" value="simple"><span>Simple</span></label>
+          </fieldset>
+          <div class="actions">
+            <button type="button" id="copy">Copy text</button>
+            <button type="button" class="button" id="print">Save as PDF</button>
+          </div>
+        </div>
+
+        <div class="desk" tabindex="0" role="region" aria-label="Resume page">
+          <article class="page professional" id="page">
+            <header>
+              <h1 id="page-name"></h1>
+              <p id="page-contact"></p>
+            </header>
+            <section data-section="summary" data-hint="Two or three sentences about you."><h2>Summary</h2><div></div></section>
+            <section data-section="experience" data-hint="Your jobs, newest first."><h2>Experience</h2><div></div></section>
+            <section data-section="projects" data-hint="Things you have built."><h2>Projects</h2><div></div></section>
+            <section data-section="education" data-hint="Degree, school and dates."><h2>Education</h2><div></div></section>
+            <section data-section="skills" data-hint="Languages, tools and strengths."><h2>Skills</h2><div></div></section>
+            <section data-section="certifications" data-hint="Certificates and awards."><h2>Certifications</h2><div></div></section>
+          </article>
+        </div>
+
+        <form class="chat" id="chat">
+          <div id="chat-log" role="log" aria-label="Chat" tabindex="0"></div>
+          <label for="chat-input" class="sr-only">Ask AI for a change</label>
+          <input id="chat-input" placeholder="Ask for a change, like “shorten my summary”" autocomplete="off">
+          <button class="ai">Send</button>
+        </form>
+      </section>
+    </div>
+  </main>
+
+  <footer>
+    <p>Your draft is saved in this browser only. Text goes to Groq, the AI service, only when you use an AI button or the chat.</p>
+  </footer>
+
+  <div class="toast" id="toast" role="status">
+    <span></span>
+    <button type="button" hidden>Undo</button>
+  </div>
+
+  <script src="app.js"></script>
+  <script src="motion.js"></script>
+</body>
 </html>
-
